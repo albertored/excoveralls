@@ -54,11 +54,10 @@ defmodule Mix.Tasks.Coveralls do
     Runner.run(test_task, ["--cover"] ++ args)
 
     if all_options[:umbrella] do
-      type = options[:type] || "local"
+      types = List.wrap(options[:type] || "local")
 
-      ExCoveralls.StatServer.get
-      |> MapSet.to_list
-      |> ExCoveralls.analyze(type, options)
+      stats = ExCoveralls.StatServer.get() |> MapSet.to_list()
+      Enum.each(types, &ExCoveralls.analyze(stats, &1, options))
     end
   end
 
@@ -138,7 +137,7 @@ defmodule Mix.Tasks.Coveralls do
       Mix.Tasks.Coveralls.do_run(args, [ type: "xml" ])
     end
   end
-  
+
   defmodule Cobertura do
     @moduledoc """
     Provides an entry point for outputting coveralls information
@@ -325,7 +324,7 @@ defmodule Mix.Tasks.Coveralls do
       end
     end
   end
-  
+
   defmodule Multiple do
     @moduledoc """
     Provides an entry point for executing multiple coveralls
@@ -340,13 +339,13 @@ defmodule Mix.Tasks.Coveralls do
       {parsed, _, _} = OptionParser.parse(args, strict: [type: :keep])
 
       args = remove_type_args(args)
-      
+
       case Keyword.get_values(parsed, :type) do
         [] -> raise ExCoveralls.InvalidOptionError, message: "type argument is required"
         types -> Mix.Tasks.Coveralls.do_run(args, type: types)
       end
     end
-    
+
     defp remove_type_args(args) do
       {res, _} =
         Enum.reduce(args, {[], nil}, fn entry, {buffer, acc} ->
@@ -356,7 +355,7 @@ defmodule Mix.Tasks.Coveralls do
             {el, _} -> {[el | buffer], nil}
           end
         end)
-        
+
         Enum.reverse(res)
     end
   end
